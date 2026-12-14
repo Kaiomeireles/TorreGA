@@ -76,7 +76,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import android.graphics.Color as AColor
 
-private enum class Screen { INTRO, SLEEP, WELCOME, SCAN, RESULT }
+private enum class Screen { INTRO, SLEEP, WELCOME, SCAN, RESULT, MIRROR }
 
 private const val TICK_MS = 150L
 private const val MOTION_TICK_MS = 250L
@@ -222,11 +222,13 @@ fun TorreApp(engine: DebugEngine) {
                     ResultScreen(
                         result,
                         onAgain = { screen = Screen.SCAN },
+                        onMirror = { screen = Screen.MIRROR },
                         onFinish = {
                             blockUntil = (frame?.timeSeconds ?: 0.0) + COOLDOWN_SECONDS
                             screen = Screen.SLEEP
                         },
                     )
+                Screen.MIRROR -> MirrorScreen(frame, onClose = { screen = Screen.RESULT })
             }
         }
         TouchFxLayer(fx)
@@ -448,6 +450,7 @@ private fun ScanSheet(
 private fun ResultScreen(
     result: ScanResult?,
     onAgain: () -> Unit,
+    onMirror: () -> Unit,
     onFinish: () -> Unit,
 ) {
     Column(
@@ -486,8 +489,10 @@ private fun ResultScreen(
             if (frame == null) Tone.WARN else Tone.GOOD,
         )
         Spacer(Modifier.weight(1f))
-        Reveal(800) { BrandButton("Nova leitura", Modifier.fillMaxWidth(), onAgain) }
+        Reveal(800) { BrandButton("Experimentar lentes", Modifier.fillMaxWidth(), onMirror) }
         Spacer(Modifier.height(14.dp))
+        Reveal(850) { GhostButton("Nova leitura", Modifier.fillMaxWidth(), onAgain) }
+        Spacer(Modifier.height(10.dp))
         Reveal(900) { GhostButton("Concluir", Modifier.fillMaxWidth(), onFinish) }
         Spacer(Modifier.height(64.dp))
     }
