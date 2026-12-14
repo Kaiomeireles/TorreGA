@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] - 2026-12-14
+
+- Espelho ao vivo (GA Live Mirror, primeira fatia): depois da leitura, botão "Experimentar lentes" liga a câmera em tela cheia.
+- Menu das tecnologias do roadmap; só a Coloração reage (6 cores + intensidade), as demais aparecem apagadas.
+- A lente é pintada quadro a quadro seguindo os olhos. A máscara é provisória (oval a partir dos cantos dos olhos): a armação ainda não é segmentada.
+- `docs/GA_VISION_TORRE.md`: visão do produto, módulos, roadmap e pontos a validar.
+
 ## [0.2.1] - 2026-12-14
 
 - Corrige o toque na tela de repouso: a torre acordava e voltava a dormir no quadro seguinte por falta de rosto. Sessão aberta por toque agora só encerra por ociosidade (20 s sem toque).

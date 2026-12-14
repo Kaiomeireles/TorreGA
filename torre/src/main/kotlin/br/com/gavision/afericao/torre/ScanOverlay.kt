@@ -41,7 +41,7 @@ class ScanUi(
 )
 
 /** Mapeia o quadro (normalizado 0..1) para a tela: preenche cortando e espelha, como a imagem exibida. */
-private class FrameMap(val w: Float, val h: Float, bw: Float, bh: Float) {
+internal class FrameMap(val w: Float, val h: Float, bw: Float, bh: Float) {
     private val sc = max(w / bw, h / bh)
     private val ox = (w - bw * sc) / 2f
     private val oy = (h - bh * sc) / 2f
