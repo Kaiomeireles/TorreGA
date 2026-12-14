@@ -168,7 +168,13 @@ fun TorreApp(engine: DebugEngine) {
         Crossfade(screen, animationSpec = tween(600), label = "screen") { sc ->
             when (sc) {
                 Screen.SLEEP ->
-                    SleepScreen(notice) {
+                    SleepScreen(
+                        notice,
+                        onWake = {
+                            dismissed = false
+                            screen = Screen.WELCOME
+                        },
+                    ) {
                         val face = engine.state.value?.face
                         if (face == null) {
                             notice = "Não vi um rosto. Fique na frente da câmera e segure de novo."
@@ -209,17 +215,18 @@ fun TorreApp(engine: DebugEngine) {
 @Composable
 private fun SleepScreen(
     notice: String?,
+    onWake: () -> Unit,
     onSetDistance: () -> Unit,
 ) {
     Box(
         Modifier.fillMaxSize().background(
             Brush.radialGradient(listOf(Ga.BrandSoft, Color.White), Offset(540f, 1100f), 1400f),
-        ),
+        ).pointerInput(Unit) { detectTapGestures(onTap = { onWake() }) },
     ) {
-        // Toque longo na torre: define a distancia de ativacao (ficar onde ela deve acordar e segurar).
+        // Toque na tela acorda a torre; toque longo na torre: define a distancia de ativacao (ficar onde ela deve acordar e segurar).
         TowerGlyph(
             Modifier.align(Alignment.Center).padding(bottom = 100.dp).fillMaxWidth().height(600.dp)
-                .pointerInput(Unit) { detectTapGestures(onLongPress = { onSetDistance() }) },
+                .pointerInput(Unit) { detectTapGestures(onTap = { onWake() }, onLongPress = { onSetDistance() }) },
         )
         Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp, start = 32.dp, end = 32.dp),
