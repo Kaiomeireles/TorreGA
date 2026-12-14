@@ -91,7 +91,7 @@ fun Reveal(
     val a = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(delayMs.toLong())
-        a.animateTo(1f, tween(650, easing = Ga.Out))
+        a.animateTo(1f, tween(1100, easing = Ga.Out))
     }
     Box(
         modifier.graphicsLayer {
@@ -112,10 +112,10 @@ fun BrandButton(
     val scale =
         animateFloatAsState(
             if (pressed) 0.95f else 1f,
-            spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+            spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow),
             label = "press",
         ).value
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(22.dp)
     Box(
         modifier
             .graphicsLayer {
@@ -125,9 +125,9 @@ fun BrandButton(
             .shadow(if (pressed) 4.dp else 14.dp, shape, ambientColor = Ga.Brand, spotColor = Ga.Brand)
             .background(Brush.horizontalGradient(listOf(Ga.Brand, Ga.BrandDeep)), shape)
             .clickable(src, null, onClick = onClick)
-            .height(76.dp),
+            .height(60.dp),
         Alignment.Center,
-    ) { T(text, 22, FontWeight.Bold, Color.White) }
+    ) { T(text, 17, FontWeight.Bold, Color.White) }
 }
 
 @Composable
@@ -140,7 +140,7 @@ fun GhostButton(
     val scale =
         animateFloatAsState(
             if (src.collectIsPressedAsState().value) 0.96f else 1f,
-            spring(Spring.DampingRatioMediumBouncy),
+            spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow),
             label = "gp",
         ).value
     Box(
@@ -151,9 +151,9 @@ fun GhostButton(
             }
             .background(Color.White, RoundedCornerShape(28.dp))
             .clickable(src, null, onClick = onClick)
-            .height(64.dp),
+            .height(52.dp),
         Alignment.Center,
-    ) { T(text, 18, FontWeight.SemiBold, Ga.InkSec) }
+    ) { T(text, 15, FontWeight.SemiBold, Ga.InkSec) }
 }
 
 @Composable

@@ -39,6 +39,17 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 No emulador com a webcam do computador, abra o emulador pelo terminal do macOS (permissão de câmera) com
 `-camera-back webcam0 -camera-front webcam0`.
 
+## Arte em 3D (Blender)
+
+A torre e a abertura são geradas por script, sem arquivo `.blend`:
+
+```bash
+blender -b -P tools/blender/torre.py -- logo.png torre.png -26      # imagem com fundo transparente
+blender -b -P tools/blender/abertura.py -- logo.png abertura.mp4    # vídeo de abertura (~12 min em CPU)
+```
+
+Os resultados ficam em `torre/src/main/res/drawable-nodpi/torre_hero.png` e `torre/src/main/res/raw/abertura.mp4`.
+
 ## Ajustar a distância de ativação
 
 No repouso, fique na distância em que a torre deve acordar (60 ou 90 cm, medida com fita) e **segure o dedo na torre

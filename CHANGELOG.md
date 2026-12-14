@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-12-14
+
+- Abertura em vídeo (4 s) renderizada no Blender: a câmera revela a torre enquanto a faixa rosa e a tela acendem.
+- Torre renderizada no Blender no repouso e nas boas-vindas, com halo rosa e flutuação lentos; o feixe de leitura é difuso.
+- Toque na tela gera ondas rosa suaves e pequenas (rastro leve ao arrastar).
+- Letras e botões menores; todas as animações mais lentas e sem "quique".
+- A torre acorda sozinha com rosto perto, parado ou em movimento; depois de "Agora não" ou ociosidade espera 10 s e volta a acordar.
+- Toque na tela de repouso acorda a torre.
+- `tools/blender/torre.py` e `tools/blender/abertura.py` geram a imagem e o vídeo (fonte versionada).
+
 ## [0.1.0] - 2026-12-14
 
 Primeira versão do TorreGA, extraída do laboratório de câmera.
