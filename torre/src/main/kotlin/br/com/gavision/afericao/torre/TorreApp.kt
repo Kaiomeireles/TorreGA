@@ -83,6 +83,7 @@ private const val MOTION_THRESHOLD = 0.02
 private const val STAY_FACTOR = 1.6
 private const val DEFAULT_NEAR_SPAN = 0.12f
 private const val KEY_NEAR_SPAN = "near_span"
+private const val KEY_CAMERA_BUBBLE = "camera_bubble"
 private const val NOTICE_MS = 3000L
 private const val MAX_YAW = 25.0
 private const val MAX_PITCH = 20.0
@@ -104,6 +105,7 @@ fun TorreApp(engine: DebugEngine) {
     val gate = remember { PresenceGate() }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("torre", Context.MODE_PRIVATE) }
+    var bubbleOn by remember { mutableStateOf(prefs.getBoolean(KEY_CAMERA_BUBBLE, true)) }
     var nearSpan by remember { mutableDoubleStateOf(prefs.getFloat(KEY_NEAR_SPAN, DEFAULT_NEAR_SPAN).toDouble()) }
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) {
@@ -233,6 +235,17 @@ fun TorreApp(engine: DebugEngine) {
                 Screen.TINT ->
                     ColoracaoScreen(frame, result, tint, { tint = it }, onMenu = { screen = Screen.MENU })
             }
+        }
+        if (screen == Screen.SLEEP || screen == Screen.WELCOME || screen == Screen.MENU) {
+            CameraBubble(
+                frame,
+                bubbleOn,
+                onToggle = {
+                    bubbleOn = !bubbleOn
+                    prefs.edit().putBoolean(KEY_CAMERA_BUBBLE, bubbleOn).apply()
+                },
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 16.dp, end = 20.dp),
+            )
         }
         TouchFxLayer(fx)
     }

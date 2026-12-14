@@ -5,6 +5,7 @@
 - Fluxo novo: leitura → menu interativo das funcionalidades → etapas dentro de cada uma. A tela de resultado deu lugar ao menu (resumo da leitura em etiquetas).
 - Coloração completa em 3 etapas: Armação (contorno das lentes), Personalizar (total/degradê, 8 cores, intensidade, altura do degradê, comparar com e sem arrastando a divisória) e Resumo.
 - Lente estimada pela distância entre os olhos, inclinada com a cabeça; ainda não segue o contorno real da armação.
+- Bolha da câmera ao vivo no repouso, nas boas-vindas e no menu: segue o rosto, borda rosa quando há rosto visto, toque para ocultar e "Mostrar câmera" para religar (a escolha fica salva).
 - Menu e Coloração não voltam ao repouso porque o rosto sumiu um instante; só a ociosidade encerra.
 
 ## [0.3.0] - 2026-12-14
