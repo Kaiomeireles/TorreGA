@@ -3,6 +3,7 @@ package br.com.gavision.afericao.torre
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,7 +42,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -73,7 +76,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import android.graphics.Color as AColor
 
-private enum class Screen { INTRO, SLEEP, WELCOME, SCAN, MENU, TINT }
+private enum class Screen { INTRO, SLEEP, WELCOME, SCAN, RESULT, MENU, TINT }
 
 private const val TICK_MS = 150L
 private const val MOTION_TICK_MS = 250L
@@ -220,8 +223,18 @@ fun TorreApp(engine: DebugEngine) {
                 Screen.SCAN ->
                     ScanScreen(engine, onDone = {
                         result = it
-                        screen = Screen.MENU
+                        screen = Screen.RESULT
                     })
+                Screen.RESULT ->
+                    ResultScreen(
+                        result,
+                        onAgain = { screen = Screen.SCAN },
+                        onMenu = { screen = Screen.MENU },
+                        onFinish = {
+                            blockUntil = (frame?.timeSeconds ?: 0.0) + COOLDOWN_SECONDS
+                            screen = Screen.SLEEP
+                        },
+                    )
                 Screen.MENU ->
                     MenuScreen(
                         result,
@@ -236,7 +249,7 @@ fun TorreApp(engine: DebugEngine) {
                     ColoracaoScreen(frame, result, tint, { tint = it }, onMenu = { screen = Screen.MENU })
             }
         }
-        if (screen == Screen.SLEEP || screen == Screen.WELCOME || screen == Screen.MENU) {
+        if (screen == Screen.SLEEP || screen == Screen.WELCOME || screen == Screen.RESULT || screen == Screen.MENU) {
             CameraBubble(
                 frame,
                 bubbleOn,
@@ -459,6 +472,127 @@ private fun ScanSheet(
             GhostButton("Continuar só com o rosto", Modifier.fillMaxWidth(), onSkip)
         }
         Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun ResultScreen(
+    result: ScanResult?,
+    onAgain: () -> Unit,
+    onMenu: () -> Unit,
+    onFinish: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Ga.BrandSoft, Color.White)),
+        ).statusBarsPadding().padding(horizontal = 32.dp),
+    ) {
+        Spacer(Modifier.height(36.dp))
+        Reveal(0) { GaLogo(40.dp) }
+        Spacer(Modifier.height(40.dp))
+        Reveal(100) { T("Leitura concluída", 28, FontWeight.Bold) }
+        Spacer(Modifier.height(8.dp))
+        Reveal(180) { T("Foi isto que a torre enxergou.", 15, color = Ga.Muted) }
+        Spacer(Modifier.height(32.dp))
+        val body = result?.body ?: BodyCoverage.NONE
+        ResultRow(300, "Rosto", "Detectado", Tone.GOOD)
+        ResultRow(
+            450,
+            "Corpo",
+            when (body) {
+                BodyCoverage.FULL -> "Inteiro, da cabeça aos pés"
+                BodyCoverage.TORSO -> "Ombros ao quadril"
+                BodyCoverage.NONE -> "Não captado"
+            },
+            if (body >= BodyCoverage.TORSO) Tone.GOOD else Tone.WARN,
+        )
+        val frame = result?.hasFrame
+        ResultRow(
+            600,
+            "Armação",
+            when (frame) {
+                true -> "Com armação · confiança ${(result.frameConfidence * 100).toInt()}%"
+                false -> "Sem armação · confiança ${(result.frameConfidence * 100).toInt()}%"
+                null -> "Não deu para ler"
+            },
+            if (frame == null) Tone.WARN else Tone.GOOD,
+        )
+        Spacer(Modifier.weight(1f))
+        Reveal(800) { BrandButton("Menu", Modifier.fillMaxWidth(), onMenu) }
+        Spacer(Modifier.height(14.dp))
+        Reveal(850) { GhostButton("Nova leitura", Modifier.fillMaxWidth(), onAgain) }
+        Spacer(Modifier.height(10.dp))
+        Reveal(900) { GhostButton("Concluir", Modifier.fillMaxWidth(), onFinish) }
+        Spacer(Modifier.height(64.dp))
+    }
+}
+
+private enum class Tone { GOOD, WARN }
+
+@Composable
+private fun ResultRow(
+    delayMs: Int,
+    title: String,
+    value: String,
+    tone: Tone,
+) {
+    Reveal(delayMs, Modifier.padding(bottom = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().shadow(
+                10.dp,
+                RoundedCornerShape(26.dp),
+                ambientColor = Ga.Brand.copy(alpha = 0.25f),
+            ).background(Color.White, RoundedCornerShape(26.dp)).padding(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tick(tone, delayMs)
+            Spacer(Modifier.size(20.dp))
+            Column {
+                T(title, 13, FontWeight.SemiBold, Ga.Muted)
+                Spacer(Modifier.height(4.dp))
+                T(value, 17, FontWeight.Bold, Ga.Ink)
+            }
+        }
+    }
+}
+
+/** Circulo que se preenche e ganha o visto (ou o aviso) desenhado. */
+@Composable
+private fun Tick(
+    tone: Tone,
+    delayMs: Int,
+) {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(delayMs + 300L)
+        a.animateTo(1f, tween(1100, easing = Ga.Out))
+    }
+    val color = if (tone == Tone.GOOD) Ga.Good else Ga.Warn
+    val soft = if (tone == Tone.GOOD) Ga.GoodSoft else Ga.WarnSoft
+    Canvas(Modifier.size(56.dp)) {
+        drawCircle(soft, size.minDimension / 2f * a.value)
+        drawArc(color, -90f, 360f * a.value, false, style = Stroke(5f, cap = StrokeCap.Round))
+        val w = size.width
+        if (tone == Tone.GOOD) {
+            val t = ((a.value - 0.4f) / 0.6f).coerceIn(0f, 1f)
+            val p1 = Offset(w * 0.28f, w * 0.52f)
+            val p2 = Offset(w * 0.44f, w * 0.67f)
+            val p3 = Offset(w * 0.73f, w * 0.36f)
+            drawLine(
+                color,
+                p1,
+                Offset(p1.x + (p2.x - p1.x) * minOf(t * 2f, 1f), p1.y + (p2.y - p1.y) * minOf(t * 2f, 1f)),
+                6f,
+                StrokeCap.Round,
+            )
+            if (t > 0.5f) {
+                val u = (t - 0.5f) * 2f
+                drawLine(color, p2, Offset(p2.x + (p3.x - p2.x) * u, p2.y + (p3.y - p2.y) * u), 6f, StrokeCap.Round)
+            }
+        } else if (a.value > 0.5f) {
+            drawLine(color, Offset(w / 2f, w * 0.28f), Offset(w / 2f, w * 0.55f), 6f, StrokeCap.Round)
+            drawCircle(color, 3.5f, Offset(w / 2f, w * 0.7f))
+        }
     }
 }
 
