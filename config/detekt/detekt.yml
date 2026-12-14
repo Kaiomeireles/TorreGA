@@ -1,0 +1,23 @@
+style:
+  DestructuringDeclarationWithTooManyEntries:
+    maxDestructuringEntries: 5
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2', '3', '4', '0.5', '100', '1000']
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    ignorePropertyDeclaration: true
+  MaxLineLength:
+    maxLineLength: 120
+  ReturnCount:
+    max: 6
+    excludeGuardClauses: true
+complexity:
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 12
+  TooManyFunctions:
+    active: false
+naming:
+  FunctionNaming:
+    active: false

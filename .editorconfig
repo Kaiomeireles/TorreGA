@@ -1,0 +1,25 @@
+root = true
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+[*.{kt,kts}]
+max_line_length = 120
+ktlint_standard_function-naming = disabled
+ktlint_standard_no-wildcard-imports = disabled
+[*.md]
+trim_trailing_whitespace = false
+
+# tabelas de indices da malha facial e linhas de diagnostico: dados, nao logica
+[diagnostics/**/{LandmarkInspector,DiagnosticsExporter,MeasurementDiagnostics,CalibrationDiagnostics}.kt]
+max_line_length = off
+
+# modulos Android: UI e captura densas
+[camera/**.kt]
+max_line_length = off
+
+[torre/**.kt]
+max_line_length = off
