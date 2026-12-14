@@ -48,7 +48,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,11 +76,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import android.graphics.Color as AColor
 
-private enum class Screen { SLEEP, WELCOME, SCAN, RESULT }
+private enum class Screen { INTRO, SLEEP, WELCOME, SCAN, RESULT }
 
 private const val TICK_MS = 150L
 private const val MOTION_TICK_MS = 250L
 private const val IDLE_SECONDS = 20.0
+private const val COOLDOWN_SECONDS = 10.0
 private const val MOTION_THRESHOLD = 0.02
 private const val STAY_FACTOR = 1.6
 private const val DEFAULT_NEAR_SPAN = 0.12f
@@ -93,8 +96,10 @@ private const val SKIP_BODY_AFTER_S = 12.0
 fun TorreApp(engine: DebugEngine) {
     val frame by engine.state.collectAsState()
     var present by remember { mutableStateOf(false) }
-    var screen by remember { mutableStateOf(Screen.SLEEP) }
-    var dismissed by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(Screen.INTRO) }
+    // Depois de dispensar (ou ficar ociosa) a torre espera um pouco antes de acordar de novo para quem ainda esta perto.
+    var blockUntil by remember { mutableDoubleStateOf(0.0) }
+    val fx = remember { TouchFx() }
     var result by remember { mutableStateOf<ScanResult?>(null) }
     val gate = remember { PresenceGate() }
     val context = LocalContext.current
@@ -120,6 +125,14 @@ fun TorreApp(engine: DebugEngine) {
                     span >= nearSpan / STAY_FACTOR || (screen == Screen.SCAN && f.pose != null)
                 }
             present = gate.update(f.timeSeconds, seen)
+            if (screen != Screen.INTRO) {
+                if (!present) {
+                    blockUntil = 0.0
+                    screen = Screen.SLEEP
+                } else if (screen == Screen.SLEEP && f.timeSeconds >= blockUntil) {
+                    screen = Screen.WELCOME
+                }
+            }
         }
     }
     val idleWatch = remember { IdleWatch(IDLE_SECONDS) }
@@ -128,7 +141,7 @@ fun TorreApp(engine: DebugEngine) {
     LaunchedEffect(screen) {
         frame?.let { idleWatch.reset(it.timeSeconds) }
         var seenTouches = touches
-        while (screen != Screen.SLEEP) {
+        while (screen != Screen.SLEEP && screen != Screen.INTRO) {
             val s = engine.state.value
             if (s != null) {
                 val face = s.face
@@ -139,39 +152,42 @@ fun TorreApp(engine: DebugEngine) {
                 val touched = touches != seenTouches
                 seenTouches = touches
                 if (idleWatch.update(s.timeSeconds, moved || touched)) {
-                    dismissed = true
+                    blockUntil = s.timeSeconds + COOLDOWN_SECONDS
                     screen = Screen.SLEEP
                 }
             }
             delay(MOTION_TICK_MS)
         }
     }
-    LaunchedEffect(present) {
-        if (present) {
-            if (screen == Screen.SLEEP && !dismissed) screen = Screen.WELCOME
-        } else {
-            dismissed = false
-            screen = Screen.SLEEP
-        }
-    }
-
     Box(
         Modifier.fillMaxSize().background(Color.White).pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
-                    awaitPointerEvent(PointerEventPass.Initial)
-                    touches++
+                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                    val now = System.nanoTime() / NANOS_PER_MS
+                    for (c in ev.changes) {
+                        if (c.changedToDown()) {
+                            touches++
+                            fx.add(c.position, now, big = true)
+                        } else if (c.pressed && c.positionChanged()) {
+                            fx.add(c.position, now, big = false)
+                        }
+                    }
                 }
             }
         },
     ) {
-        Crossfade(screen, animationSpec = tween(600), label = "screen") { sc ->
+        Crossfade(screen, animationSpec = tween(1000), label = "screen") { sc ->
             when (sc) {
+                Screen.INTRO ->
+                    IntroScreen {
+                        screen = if (present) Screen.WELCOME else Screen.SLEEP
+                    }
                 Screen.SLEEP ->
                     SleepScreen(
                         notice,
                         onWake = {
-                            dismissed = false
+                            blockUntil = 0.0
                             screen = Screen.WELCOME
                         },
                     ) {
@@ -189,7 +205,7 @@ fun TorreApp(engine: DebugEngine) {
                     WelcomeScreen(
                         onStart = { screen = Screen.SCAN },
                         onLater = {
-                            dismissed = true
+                            blockUntil = (frame?.timeSeconds ?: 0.0) + COOLDOWN_SECONDS
                             screen = Screen.SLEEP
                         },
                     )
@@ -203,12 +219,13 @@ fun TorreApp(engine: DebugEngine) {
                         result,
                         onAgain = { screen = Screen.SCAN },
                         onFinish = {
-                            dismissed = true
+                            blockUntil = (frame?.timeSeconds ?: 0.0) + COOLDOWN_SECONDS
                             screen = Screen.SLEEP
                         },
                     )
             }
         }
+        TouchFxLayer(fx)
     }
 }
 
@@ -224,20 +241,20 @@ private fun SleepScreen(
         ).pointerInput(Unit) { detectTapGestures(onTap = { onWake() }) },
     ) {
         // Toque na tela acorda a torre; toque longo na torre: define a distancia de ativacao (ficar onde ela deve acordar e segurar).
-        TowerGlyph(
-            Modifier.align(Alignment.Center).padding(bottom = 100.dp).fillMaxWidth().height(600.dp)
+        TorreHero(
+            Modifier.align(Alignment.Center).padding(bottom = 130.dp).fillMaxWidth().height(640.dp)
                 .pointerInput(Unit) { detectTapGestures(onTap = { onWake() }, onLongPress = { onSetDistance() }) },
         )
         Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp, start = 32.dp, end = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            T("Aproxime-se", 40, FontWeight.Bold, Ga.Ink, align = TextAlign.Center)
+            T("Aproxime-se", 28, FontWeight.Bold, Ga.Ink, align = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
-            T("A torre acorda sozinha quando você chega.", 18, color = Ga.Muted, align = TextAlign.Center)
+            T("A torre acorda sozinha quando você chega.", 15, color = Ga.Muted, align = TextAlign.Center)
             if (notice != null) {
                 Spacer(Modifier.height(20.dp))
-                T(notice, 16, FontWeight.SemiBold, Ga.Brand, align = TextAlign.Center)
+                T(notice, 14, FontWeight.SemiBold, Ga.Brand, align = TextAlign.Center)
             }
         }
     }
@@ -257,14 +274,14 @@ private fun WelcomeScreen(
             Reveal(0) { GaLogo(44.dp) }
             Spacer(Modifier.height(24.dp))
             Reveal(150, Modifier.weight(1f).fillMaxWidth()) {
-                TowerGlyph(Modifier.fillMaxSize(), scanning = true, showLogo = false)
+                TorreHero(Modifier.fillMaxSize(), scanning = true)
             }
             Spacer(Modifier.height(12.dp))
-            Reveal(350) { T("Olá! Seja bem-vindo.", 38, FontWeight.Bold, Ga.Ink, align = TextAlign.Center) }
+            Reveal(350) { T("Olá! Seja bem-vindo.", 28, FontWeight.Bold, Ga.Ink, align = TextAlign.Center) }
             Spacer(Modifier.height(14.dp))
             Reveal(
                 500,
-            ) { T("Quer que eu escaneie seu rosto e seu corpo?", 22, color = Ga.InkSec, align = TextAlign.Center) }
+            ) { T("Quer que eu escaneie seu rosto e seu corpo?", 16, color = Ga.InkSec, align = TextAlign.Center) }
             Spacer(Modifier.height(28.dp))
             Reveal(700) { BrandButton("Começar", Modifier.fillMaxWidth(), onStart) }
             Spacer(Modifier.height(14.dp))
@@ -313,7 +330,7 @@ private fun ScanScreen(
 
     val phase by rememberInfiniteTransition(
         label = "scan",
-    ).animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "phase")
+    ).animateFloat(0f, 1f, infiniteRepeatable(tween(4800, easing = LinearEasing)), label = "phase")
     val px = LocalDensity.current.density
     val smooth by animateFloatAsState(ui.progress, tween(TICK_MS.toInt() + 40, easing = LinearEasing), label = "sweep")
     val scanUi = ScanUi(ui.stage, smooth, ui.body)
@@ -360,7 +377,7 @@ private fun StagePill(
     active: Boolean,
     done: Boolean,
 ) {
-    val bg = animateFloatAsState(if (active || done) 1f else 0f, tween(400), label = "pill").value
+    val bg = animateFloatAsState(if (active || done) 1f else 0f, tween(800), label = "pill").value
     val fill = if (done) Ga.Good else Ga.Brand
     Row(
         Modifier.shadow(
@@ -374,7 +391,7 @@ private fun StagePill(
     ) {
         Box(Modifier.size(12.dp).background(lerp(Ga.Line, fill, bg), CircleShape))
         Spacer(Modifier.size(10.dp))
-        T(label, 17, FontWeight.SemiBold, if (active || done) Ga.Ink else Ga.Muted)
+        T(label, 14, FontWeight.SemiBold, if (active || done) Ga.Ink else Ga.Muted)
     }
 }
 
@@ -384,7 +401,7 @@ private fun ScanSheet(
     onSkip: () -> Unit,
     modifier: Modifier,
 ) {
-    val p = animateFloatAsState(ui.progress, tween(200), label = "prog").value
+    val p = animateFloatAsState(ui.progress, tween(500), label = "prog").value
     val hint =
         when (ui.stage) {
             ScanStage.FACE -> if (ui.faceOk) "Lendo seu rosto… fique parado" else "Olhe para a câmera, de frente"
@@ -404,7 +421,7 @@ private fun ScanSheet(
             RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
         ).padding(horizontal = 32.dp, vertical = 32.dp),
     ) {
-        Crossfade(hint, animationSpec = tween(300), label = "hint") { T(it, 24, FontWeight.Bold, Ga.Ink) }
+        Crossfade(hint, animationSpec = tween(600), label = "hint") { T(it, 19, FontWeight.Bold, Ga.Ink) }
         Spacer(Modifier.height(20.dp))
         Box(Modifier.fillMaxWidth().height(10.dp).background(Ga.Line, RoundedCornerShape(50))) {
             Box(
@@ -437,9 +454,9 @@ private fun ResultScreen(
         Spacer(Modifier.height(36.dp))
         Reveal(0) { GaLogo(40.dp) }
         Spacer(Modifier.height(40.dp))
-        Reveal(100) { T("Leitura concluída", 38, FontWeight.Bold) }
+        Reveal(100) { T("Leitura concluída", 28, FontWeight.Bold) }
         Spacer(Modifier.height(8.dp))
-        Reveal(180) { T("Foi isto que a torre enxergou.", 19, color = Ga.Muted) }
+        Reveal(180) { T("Foi isto que a torre enxergou.", 15, color = Ga.Muted) }
         Spacer(Modifier.height(32.dp))
         val body = result?.body ?: BodyCoverage.NONE
         ResultRow(300, "Rosto", "Detectado", Tone.GOOD)
@@ -493,9 +510,9 @@ private fun ResultRow(
             Tick(tone, delayMs)
             Spacer(Modifier.size(20.dp))
             Column {
-                T(title, 16, FontWeight.SemiBold, Ga.Muted)
+                T(title, 13, FontWeight.SemiBold, Ga.Muted)
                 Spacer(Modifier.height(4.dp))
-                T(value, 21, FontWeight.Bold, Ga.Ink)
+                T(value, 17, FontWeight.Bold, Ga.Ink)
             }
         }
     }
@@ -510,7 +527,7 @@ private fun Tick(
     val a = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(delayMs + 300L)
-        a.animateTo(1f, tween(700, easing = Ga.Out))
+        a.animateTo(1f, tween(1100, easing = Ga.Out))
     }
     val color = if (tone == Tone.GOOD) Ga.Good else Ga.Warn
     val soft = if (tone == Tone.GOOD) Ga.GoodSoft else Ga.WarnSoft
