@@ -2,6 +2,12 @@
 
 ## [Em andamento] feature/menu-coloracao
 
+- Menu vira carrossel vivo: armacao renderizada no Blender por funcionalidade (13), flutuando e respirando,
+  reflexo cruzando a lente, fundo que derrama a cor da funcionalidade, textos que trocam a cada slide,
+  avanco automatico (pausa ao arrastar). `tools/blender/oculos.py` gera as imagens.
+- Leitura concluida volta, com o botao Menu que abre o carrossel.
+- Painel de Personalizar compacto (nao cobre mais os olhos).
+
 - Fluxo novo: leitura → menu interativo das funcionalidades → etapas dentro de cada uma. A tela de resultado deu lugar ao menu (resumo da leitura em etiquetas).
 - Coloração completa em 3 etapas: Armação (contorno das lentes), Personalizar (total/degradê, 8 cores, intensidade, altura do degradê, comparar com e sem arrastando a divisória) e Resumo.
 - Lente estimada pela distância entre os olhos, inclinada com a cabeça; ainda não segue o contorno real da armação.

@@ -237,7 +237,6 @@ fun TorreApp(engine: DebugEngine) {
                     )
                 Screen.MENU ->
                     MenuScreen(
-                        result,
                         onPick = { if (it == Tech.TINT) screen = Screen.TINT },
                         onRescan = { screen = Screen.SCAN },
                         onFinish = {

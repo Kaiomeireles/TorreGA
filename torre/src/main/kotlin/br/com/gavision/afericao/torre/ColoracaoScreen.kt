@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.gavision.afericao.tracking.ScanResult
 import kotlinx.coroutines.delay
@@ -164,7 +166,7 @@ private fun Sheet(content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
             .background(Color.White.copy(alpha = 0.95f)).navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
     ) { content() }
 }
 
@@ -216,33 +218,47 @@ private fun TuneSheet(
     onMenu: () -> Unit,
 ) {
     Sheet {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TintMode.entries.forEach { m -> Seg(m.label, spec.mode == m) { onSpec(spec.copy(mode = m)) } }
             Seg("Comparar", spec.compare) { onSpec(spec.copy(compare = !spec.compare)) }
+            Spacer(Modifier.weight(1f))
+            T(TINT_COLORS[spec.color].name, 13, FontWeight.SemiBold, Ga.InkSec)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TINT_COLORS.forEachIndexed { i, c ->
                 val on = i == spec.color
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(c.color)
+                    Modifier.size(34.dp).clip(CircleShape).background(c.color)
                         .border(if (on) 3.dp else 1.dp, if (on) Ga.Ink else Ga.Line, CircleShape)
                         .clickable { onSpec(spec.copy(color = i)) },
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
-        T(TINT_COLORS[spec.color].name, 14, FontWeight.SemiBold, Ga.InkSec)
-        Labeled("Intensidade", "${(spec.strength * 100).toInt()}%", spec.strength, 0.1f..1f) { onSpec(spec.copy(strength = it)) }
+        Labeled("Intensidade", spec.strength, 0.1f..1f) { onSpec(spec.copy(strength = it)) }
         if (spec.mode == TintMode.GRADIENT) {
-            Labeled("Altura do degradê", "${(spec.gradient * 100).toInt()}%", spec.gradient, 0.2f..1f) { onSpec(spec.copy(gradient = it)) }
+            Labeled("Altura do degradê", spec.gradient, 0.2f..1f) { onSpec(spec.copy(gradient = it)) }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GhostButton("Menu", Modifier.weight(1f), onMenu)
-            BrandButton("Ver resumo", Modifier.weight(2f), onSummary)
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Compact("Menu", false, Modifier.weight(1f), onMenu)
+            Compact("Ver resumo", true, Modifier.weight(2f), onSummary)
         }
     }
+}
+
+@Composable
+private fun Compact(
+    text: String,
+    primary: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier.height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (primary) Ga.Brand else Color.White)
+            .border(1.dp, if (primary) Ga.Brand else Ga.Line, RoundedCornerShape(23.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { T(text, 15, FontWeight.Bold, if (primary) Color.White else Ga.InkSec) }
 }
 
 @Composable
@@ -253,28 +269,28 @@ private fun Seg(
 ) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).background(if (on) Ga.Brand else Ga.BrandSoft).clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-    ) { T(label, 14, FontWeight.SemiBold, if (on) Color.White else Ga.InkSec) }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) { T(label, 13, FontWeight.SemiBold, if (on) Color.White else Ga.InkSec) }
 }
 
 @Composable
 private fun Labeled(
     label: String,
-    value: String,
     v: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        T(label, 14, FontWeight.SemiBold, Ga.InkSec)
-        T(value, 14, FontWeight.Bold, Ga.Brand)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        T(label, 13, FontWeight.SemiBold, Ga.InkSec, Modifier.width(130.dp))
+        Slider(
+            v,
+            onChange,
+            Modifier.weight(1f).height(40.dp),
+            valueRange = range,
+            colors = SliderDefaults.colors(thumbColor = Ga.Brand, activeTrackColor = Ga.Brand, inactiveTrackColor = Ga.Line),
+        )
+        T("${(v * 100).toInt()}%", 13, FontWeight.Bold, Ga.Brand, Modifier.width(44.dp), TextAlign.End)
     }
-    Slider(
-        v,
-        onChange,
-        valueRange = range,
-        colors = SliderDefaults.colors(thumbColor = Ga.Brand, activeTrackColor = Ga.Brand, inactiveTrackColor = Ga.Line),
-    )
 }
 
 @Composable
