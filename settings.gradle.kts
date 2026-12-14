@@ -11,4 +11,4 @@ rootProject.name = "TorreGA"
 include(":core", ":calibration", ":optical", ":tracking", ":framing", ":measurement", ":diagnostics")
 
 // Android: adaptadores de visao (MediaPipe), captura (CameraX) e o app da torre.
-include(":vision", ":camera")
+include(":vision", ":camera", ":torre")
