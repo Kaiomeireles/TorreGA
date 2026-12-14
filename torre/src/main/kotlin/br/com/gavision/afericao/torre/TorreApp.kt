@@ -100,6 +100,8 @@ fun TorreApp(engine: DebugEngine) {
     // Depois de dispensar (ou ficar ociosa) a torre espera um pouco antes de acordar de novo para quem ainda esta perto.
     var blockUntil by remember { mutableDoubleStateOf(0.0) }
     val fx = remember { TouchFx() }
+    // Sessao aberta por toque: quem manda e a ociosidade (20 s sem toque), nao a presenca do rosto.
+    var touchSession by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<ScanResult?>(null) }
     val gate = remember { PresenceGate() }
     val context = LocalContext.current
@@ -126,7 +128,7 @@ fun TorreApp(engine: DebugEngine) {
                 }
             present = gate.update(f.timeSeconds, seen)
             if (screen != Screen.INTRO) {
-                if (!present) {
+                if (!present && !touchSession) {
                     blockUntil = 0.0
                     screen = Screen.SLEEP
                 } else if (screen == Screen.SLEEP && f.timeSeconds >= blockUntil) {
@@ -139,6 +141,7 @@ fun TorreApp(engine: DebugEngine) {
     val faceMotion = remember { LandmarkMotion() }
     var touches by remember { mutableIntStateOf(0) }
     LaunchedEffect(screen) {
+        if (screen == Screen.SLEEP) touchSession = false
         frame?.let { idleWatch.reset(it.timeSeconds) }
         var seenTouches = touches
         while (screen != Screen.SLEEP && screen != Screen.INTRO) {
@@ -188,6 +191,7 @@ fun TorreApp(engine: DebugEngine) {
                         notice,
                         onWake = {
                             blockUntil = 0.0
+                            touchSession = true
                             screen = Screen.WELCOME
                         },
                     ) {

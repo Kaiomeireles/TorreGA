@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-14
+
+- Corrige o toque na tela de repouso: a torre acordava e voltava a dormir no quadro seguinte por falta de rosto. Sessão aberta por toque agora só encerra por ociosidade (20 s sem toque).
+
 ## [0.2.0] - 2026-12-14
 
 - Abertura em vídeo (4 s) renderizada no Blender: a câmera revela a torre enquanto a faixa rosa e a tela acendem.
